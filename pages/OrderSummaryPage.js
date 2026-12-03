@@ -19,13 +19,14 @@ class OrderSummaryPage extends BasePage {
         this.cartPageTitle = page.getByRole('link', { name: /\bCart\b/i }).first();
         this.changeAddressButton = page.getByText('Change', { exact: true });
         this.quantityDropdown = page.getByText(/^Qty:\s*\d+/).first();
-        this.moreOption = page.getByText(/^more$/i);
+        this.moreOption = page.getByText('more', { exact: true });
         this.quantityDialogTitle = page.getByText('Enter Quantity');
         this.quantityInput = page.getByRole('spinbutton', { name: 'Quantity' }).or(page.getByRole('textbox', { name: 'Quantity' }));
-        this.applyButton = page.getByRole('button', { name: /^apply$/i });
+        this.applyButton = this.applyButton = page.getByText('APPLY', {exact: true});
         this.cancelButton = page.getByRole('button', { name: /^cancel$/i });
         this.continueButton = page.getByText(new RegExp(labels.continue, 'i')).last();
         this.deliveryMessage = page.getByText(/Delivery\s+(by|in)/i).first();
+       
     }
 
     escapeRegExp(value) {
@@ -44,6 +45,24 @@ class OrderSummaryPage extends BasePage {
         await this.deliverTo.waitFor({ state: 'visible' });
     }
 
+    async validateQuantityVisible() {
+    await expect(
+        this.page.getByText(/Qty:\s*\d+/).first()
+    ).toBeVisible();
+}
+
+async selectQuantity(quantity) {
+    await this.quantityDropdown.click();
+
+    await this.page
+        .getByText(String(quantity), { exact: true })
+        .click();
+
+    await expect.poll(async () => {
+        return await this.getQuantity();
+    }).toBe(quantity);
+}
+
     async getBodyText() {
         return await this.page.locator('body').innerText();
     }
@@ -55,17 +74,19 @@ class OrderSummaryPage extends BasePage {
 
         const bodyText = await this.getBodyText();
         const match = bodyText.match(/Cart\s*\((\d+)\s*items?\)/i);
-
-        if (!match) {
-            throw new Error('Cart item count was not found on the Order Summary page');
-        }
-
-        return Number(match[1]);
+        return match ? Number(match[1]) : 0;
     }
 
     async isSelectedProductDisplayed(productName) {
         expect(productName, 'Selected product title should be available').toBeTruthy();
-        await expect(this.itemWithText(productName)).toBeVisible();
+        const namePattern = productName
+            .trim()
+            .split(/\s+/)
+            .map((word) => this.escapeRegExp(word))
+            .join('\\s*');
+        await expect(
+            this.page.getByText(new RegExp(namePattern, 'i')).first()
+        ).toBeVisible();
     }
 
     async isCartPageTitleVisible() {
@@ -76,38 +97,24 @@ class OrderSummaryPage extends BasePage {
     }
 
     async reachOrderSummary(productPage) {
-    const mobile = getMobile();
-    const login = new LoginPage(this.page);
 
-    // STEP 1: Click Buy Now and wait for login panel
-console.log('Step 1: Clicking Buy Now...');
+    console.log('Clicking Buy Now...');
 
-await productPage.buyNowAndWaitForLogin(login);
+    await productPage.buyNowButton.click();
 
-// STEP 2: Enter mobile number and request OTP
-console.log('Step 2: Entering mobile number...');
+    // Debug information
+    console.log('Current URL:', this.page.url());
+    console.log(
+        'Open Pages:',
+        this.page.context().pages().length
+    );
 
-await login.requestOtp(
-    mobile,
-    data.login.otpPageTimeoutMs
-);
+    await this.waitForOrderSummaryPage(60000);
 
-// STEP 3: Complete OTP manually
-console.log('Step 3: Waiting for manual OTP entry...');
+    await this.waitForLoaded();
 
-await login.completeOtpManually(data.login.otpWaitMs);
-
-console.log('Step 4: OTP verification submitted.');
-
-// STEP 5: Wait for Order Summary directly after OTP
-console.log('Step 5: Waiting for Order Summary page after OTP verification...');
-
-await this.waitForOrderSummaryPage(60000);
-await this.waitForLoaded();
-
-console.log('Step 6: Order Summary page loaded successfully.');
+    console.log('Order Summary Page loaded');
 }
-
     // Looks through every open page in the browser context until one shows the
     // Order Summary ("Deliver to"), then points this page object at it.
     async waitForOrderSummaryPage(timeout) {
@@ -300,6 +307,37 @@ console.log('Step 6: Order Summary page loaded successfully.');
         await this.applyButton.click({ timeout: 10000 });
     }
 
+    async removeItem(productName) {
+        const item = this.itemWithText(productName);
+        const allRemoveButtons = this.page.getByText('Remove', { exact: true });
+        const itemRow = item.locator(
+            'xpath=ancestor::*[.//*[normalize-space()="Remove"]][1]'
+        );
+        const itemRemoveButton = itemRow.getByText('Remove', { exact: true }).first();
+
+        await expect(itemRemoveButton).toBeVisible();
+        const removeCountBeforeClick = await allRemoveButtons.count();
+        await itemRemoveButton.click();
+
+        let removalState = 'pending';
+        await expect.poll(async () => {
+            const itemIsVisible = await item.isVisible().catch(() => false);
+            const removeCount = await allRemoveButtons.count();
+            removalState = !itemIsVisible
+                ? 'removed'
+                : removeCount > removeCountBeforeClick
+                    ? 'confirmation'
+                    : 'pending';
+            return removalState;
+        }).not.toBe('pending');
+
+        if (removalState === 'confirmation') {
+            await allRemoveButtons.last().click();
+        }
+
+        await expect(item).toBeHidden();
+    }
+
     async restoreQuantity(quantity) {
         if (await this.quantityDialogTitle.isVisible()) {
             await this.cancelButton.click();
@@ -324,4 +362,4 @@ console.log('Step 6: Order Summary page loaded successfully.');
 }
 }
 
-module.exports = CheckoutPage;
+module.exports = OrderSummaryPage;

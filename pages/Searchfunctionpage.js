@@ -52,18 +52,18 @@ class SearchPage extends BasePage {
     async openFirstProduct() {
         const firstProduct = this.resultCards.first();
         await firstProduct.waitFor({ state: 'visible' });
-        const target = await firstProduct.getAttribute('target');
-        let productPage = this.page;
-        if (target === '_blank') {
-            [productPage] = await Promise.all([
-                this.page.context().waitForEvent('page'),
-                firstProduct.click()
-            ]);
-        } else {
-            await firstProduct.click();
+        const href = await firstProduct.getAttribute('href');
+        if (!href) {
+            throw new Error('First product result does not contain a product link');
         }
-        await productPage.waitForLoadState('domcontentloaded');
-        return new ProductPage(productPage);
+
+        await this.page.goto(new URL(href, this.page.url()).toString(), {
+            waitUntil: 'domcontentloaded'
+        });
+        await this.page.waitForURL(/\/p\/|\/.*\/p\//, {
+            timeout: 20000
+        });
+        return new ProductPage(this.page);
     }
 
     async selectPrice(index, price) {

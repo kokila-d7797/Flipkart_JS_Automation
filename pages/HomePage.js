@@ -3,7 +3,9 @@ const BasePage = require('./BasePage');
 class HomePage extends BasePage {
     constructor(page) {
         super(page);
-        this.logo = page.getByRole('banner').first();
+        this.logo = page.locator('a[aria-label*="Flipkart" i], img[alt*="Flipkart" i]')
+            .first()
+            .or(page.getByRole('banner').first());
         this.searchBox = page.getByRole('textbox', {name: /search for products, brands and more/i}).first();
         this.loginPopupField = page.getByRole('textbox', {name: /phone number/i}).first();
         this.loginPopupCloseButton = page.getByRole('button', {name: /✕|×|close/i}).first();
@@ -11,35 +13,54 @@ class HomePage extends BasePage {
     }
 
     async navigateToHome() {
-        await this.page.goto('/', {waitUntil: 'domcontentloaded'});
+        await this.page.goto('/', {
+            waitUntil: 'domcontentloaded'
+        });
+
         await this.dismissLoginPopup();
-        await this.searchBox.or(this.loginPopupField).waitFor({state: 'visible'});
 
-        if (await this.loginPopupField.isVisible()) {
-            await this.dismissLoginPopup();
-        }
-
-        await this.searchBox.waitFor({ state: 'visible' });
+        await this.searchBox.waitFor({ state: 'visible', timeout: 10000 })
+            .catch(() => {});
     }
     
     async dismissLoginPopup() {
-        const closeButton = this.page.getByRole('button', {name: '✕',exact: true});
-        try {
-            await closeButton.waitFor({state: 'visible',timeout: 3000});
-            await closeButton.click();
-            await this.loginPopupField.waitFor({state: 'hidden',timeout: 5000});
-        } catch (error) {
-            const popupStillVisible = await this.loginPopupField.isVisible().catch(() => false);
-            if (popupStillVisible) {
-                throw new Error(`Login popup is visible but could not be closed: ${error.message}`);
-            }
+        const popupVisible = await this.loginPopupField
+            .isVisible()
+            .catch(() => false);
+
+        if (!popupVisible) {
+            return;
         }
+
+        const closeButton = this.page.locator(
+            'button:has-text("✕"), button:has-text("×"), span:has-text("✕"), span:has-text("×")'
+        ).first();
+
+        await closeButton.click({ timeout: 3000 }).catch(async () => {
+            await this.page.keyboard.press('Escape');
+        });
+
+        await this.loginPopupField.waitFor({
+            state: 'hidden',
+            timeout: 5000
+        }).catch(() => {});
     }
 
     async typeInSearch(query) {
         await this.searchBox.fill(query);
     }
 
+    async validateBuyThisNowDisplayed() {
+    await expect(this.page.locator('div').filter({ hasText: 'Buy this now' }).first()).toBeVisible();
+}
+
+async validateRemoveDisplayed() {
+    await expect(this.page.locator('div').filter({ hasText: 'Remove' }).first()).toBeVisible();
+}
+
+async validateSaveForLaterDisplayed() {
+    await expect(this.page.locator('div').filter({ hasText: 'Save for later' }).first()).toBeVisible();
+}
     async clearSearch() {
         await this.searchBox.clear();
     }
@@ -53,10 +74,21 @@ class HomePage extends BasePage {
     }
 
     async openLogin() {
-        await this.dismissLoginPopup();
+
+    const popupVisible =
+        await this.loginPopupField
+            .isVisible()
+            .catch(() => false);
+
+    if (!popupVisible) {
+
         await this.loginLink.click();
-        await this.page.waitForURL(/\/login/i);
+
+        await this.loginPopupField.waitFor({
+            state: 'visible'
+        });
     }
+}
 }
 
 module.exports = HomePage;

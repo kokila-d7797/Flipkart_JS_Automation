@@ -5,7 +5,7 @@ class ProductPage extends BasePage {
     constructor(page) {
         super(page);
         this.title = page.getByRole('heading', { level: 1 }).first();
-        this.buyNowButton = page.getByText('Buy now', { exact: true }).first();
+        this.buyNowButton = page.getByText('Buy now', { exact: true });
     }
 
     async waitForLoaded() {

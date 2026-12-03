@@ -3,6 +3,7 @@ const base = require('@playwright/test');
 const HomePage = require('../pages/HomePage');
 const SearchfunctionPage = require('../pages/Searchfunctionpage');
 const LoginPage = require('../pages/LoginPage');
+const CartPage = require('../pages/CartPage');
 const product = require('../config/testData.json');
 const mobile = (process.env.FLIPKART_MOBILE || '').replace(/\D/g, '').slice(-10);
 
@@ -23,7 +24,7 @@ async function openProductPage(page, searchTerm = product.productsearch.searchTe
 
 // A fresh context for beforeAll, where fixtures are not available
 
-async function newSharedPage(browser, baseURL) {
+async function newSharedPage(browser, baseURL, storageState) {
     const url = baseURL || process.env.BASE_URL;
 
     if (!url) {
@@ -33,7 +34,8 @@ async function newSharedPage(browser, baseURL) {
     }
 
     const context = await browser.newContext({
-        baseURL: url
+        baseURL: url,
+        ...(storageState ? { storageState } : {})
     });
 
     return await context.newPage();
@@ -45,17 +47,26 @@ const test = base.test.extend({
         await homePage.navigateToHome();
         await use(homePage);
     },
+
     loginPage: async ({ page }, use) => {
         await use(new LoginPage(page));
     },
+
     productPage: async ({ page }, use) => {
         await use(await openProductPage(page));
     },
-    // Login panel: use the tab where Buy now actually opened the login.
-    // Falls back to the product tab if no new tab opens.
+
     productLoginPage: async ({ productPage }, use) => {
-        await use(new LoginPage(productPage.page));
+        await use(
+            new LoginPage(productPage.page)
+        );
     },
+
+    cartPage: async ({ page }, use) => {
+        await use(
+            new CartPage(page)
+        );
+    }
 });
 
 module.exports = {

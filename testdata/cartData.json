@@ -1,0 +1,10 @@
+{
+  "cart": {
+    "products": [
+      "iPhone 18",
+      "Samsung Galaxy Book4",
+      "Samsung Galaxy S25"
+    ],
+    "quantity": 2
+  }
+}
