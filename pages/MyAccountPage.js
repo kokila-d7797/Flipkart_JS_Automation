@@ -12,12 +12,11 @@ class MyAccountPage {
             savedUPI: page.locator('a[href="/account/vpadetails"]').first(),
             savedCards: page.locator('a[href="/account/carddetails"]').first()
         };
-
         this.myOrdersSection = page.getByText('MY ORDERS', { exact: true });
         this.accountSettingsSection = page.getByText('ACCOUNT SETTINGS', { exact: true });
         this.paymentsSection = page.getByText('PAYMENTS', { exact: true });
         this.myStuffSection = page.getByText('MY STUFF', { exact: true });
-
+        this.manageAddressesHeading = page.getByText('Manage Addresses', { exact: true }).last();
         this.addNewAddressButton = page.getByText('ADD A NEW ADDRESS', { exact: true });
         this.addressFormFields = {
             name: page.getByText('Name', { exact: true }).locator('xpath=preceding::input[1]'),
@@ -29,8 +28,11 @@ class MyAccountPage {
             landmark: page.getByText('Landmark (Optional)', { exact: true }).locator('xpath=preceding::input[1]'),
             alternatePhone: page.getByText('Alternate Phone (Optional)', { exact: true }).locator('xpath=preceding::input[1]')
         };
-        this.addressTypeOption = type => page.getByText(type, { exact: true }).first();
-        this.saveAddressButton = page.getByRole('button', { name: /^SAVE$/i });
+        this.addressTypeOption = type => page.getByText(type, { exact: true }).last();
+        this.addressTypeRadio = type => this.page.locator('input[type="radio"]').nth(type === 'Home' ? 0 : 1);
+        this.saveAddressButton = page.getByRole('button', { name: 'Save' });
+        this.cancelAddressButton = page.getByRole('button', { name: 'Cancel' });
+        this.stateDropdown = page.locator('select');
     }
 
     async openAccountPage(accountUrl) {
@@ -88,17 +90,84 @@ class MyAccountPage {
     }
 
     async openNewAddressForm() {
+        await expect(this.addNewAddressButton).toBeVisible();
         await this.addNewAddressButton.click();
         await expect(this.addressFormFields.name).toBeVisible();
     }
 
-    async fillAddressForm(addressData) {
-        for (const [fieldKey, locator] of Object.entries(this.addressFormFields)) {
-            await locator.fill(addressData[fieldKey]);
+    async verifyAddressFormFieldsVisible() {
+        for (const locator of Object.values(this.addressFormFields)) {
+            await expect(locator).toBeVisible();
         }
+        await expect(this.stateDropdown).toBeVisible();
+    }
 
-        await this.addressTypeOption(addressData.addressType).click();
+    async verifyAddressFormActionsVisible() {
+        await expect(this.saveAddressButton).toBeVisible();
+        await expect(this.cancelAddressButton).toBeVisible();
+    }
+
+    async verifyAddressTypeOptionsVisible() {
+        await expect(this.addressTypeOption('Home')).toBeVisible();
+        await expect(this.addressTypeOption('Work')).toBeVisible();
+    }
+
+    async selectAddressType(type) {
+        await this.addressTypeOption(type).click();
+        const radio = this.addressTypeRadio(type);
+        if (await radio.count()) {
+            await expect(radio).toBeChecked();
+        }
+    }
+
+    async verifyStateOptionsAvailable() {
+        const options = this.stateDropdown.locator('option');
+        await expect(options).not.toHaveCount(0);
+        await expect(options).not.toHaveCount(1);
+    }
+
+    async fillAddressFields(addressData) {
+        for (const [fieldKey, locator] of Object.entries(this.addressFormFields)) {
+            if (addressData[fieldKey] !== undefined) {
+                await locator.fill(addressData[fieldKey]);
+            }
+        }
+    }
+
+    async fillAddressForm(addressData) {
+        await this.fillAddressFields(addressData);
+        await this.selectAddressType(addressData.addressType);
         await this.saveAddressButton.click();
+    }
+
+    async verifyAddressValidationMessage(messagePattern) {
+        await expect(this.page.getByText(messagePattern).first()).toBeVisible();
+    }
+
+    async verifyAddressFormRemainsOpen() {
+        await expect(this.addressFormFields.name).toBeVisible();
+    }
+
+    async verifyAddressFormClosed() {
+        await expect(this.addressFormFields.name).toBeHidden();
+    }
+
+    async cancelNewAddressForm() {
+        await this.cancelAddressButton.click();
+        await this.verifyAddressFormClosed();
+    }
+
+    async verifySavedAddressDetails(addressData) {
+        for (const fieldKey of ['name', 'mobileNumber', 'address', 'pincode']) {
+            await expect(this.page.getByText(addressData[fieldKey], { exact: false }).first()).toBeVisible();
+        }
+    }
+
+    async verifyRequiredFieldValidation(locator) {
+    const validationMessage = await locator.evaluate(
+        el => el.validationMessage
+    );
+    expect(validationMessage).toContain('Please fill in this field.');
     }
 
     async verifyAddressDisplayed(uniqueAddressText) {
@@ -120,7 +189,6 @@ class MyAccountPage {
             await expect(matchingText.nth(count > 1 ? 1 : 0)).toBeVisible();
             return;
         }
-
         throw new Error(`Expected page content heading not found: ${candidates.join(' or ')}`);
     }
 }

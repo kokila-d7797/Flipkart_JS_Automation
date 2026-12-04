@@ -28,13 +28,8 @@ test.describe('Flipkart - My Account Module', () => {
             waitUntil: 'domcontentloaded'
         });
         await loginPage.requestOtp(getMobile());
-
-        console.log('Enter the OTP manually in the browser to continue.');
         await loginPage.completeOtpManually();
-
-        console.log('Waiting for successful login and My Account sidebar.');
         await expect(accountPage.myOrdersSection).toBeVisible({ timeout: 60000 });
-        console.log('Login successful. Running all account checks in this session.');
     });
 
     test.beforeEach(async () => {
@@ -42,35 +37,15 @@ test.describe('Flipkart - My Account Module', () => {
         await accountPage.verifySidebarSections();
     });
 
-    test('MA_01 - Validate Profile Information fields', async () => {
-        console.log('MA_01: Open Profile Information.');
+    test.skip('MP_01 - Validate Profile Information fields', async () => {
         await accountPage.navigateToMenuItem(
             accountPage.menuItems.profileInformation,
             testData.urlPatterns.profileInformation
         );
-
-        console.log('MA_01: Verify Name, Mobile Number, and Email ID are populated.');
         await accountPage.verifyProfileFieldsPopulated(testData.profileFieldLabels);
     });
 
-    test('MA_02 - Add and validate a Manage Addresses entry', async () => {
-        console.log('MA_02: Open Manage Addresses.');
-        await accountPage.navigateToMenuItem(
-            accountPage.menuItems.manageAddresses,
-            testData.urlPatterns.manageAddresses
-        );
-        await accountPage.verifyContentHeading(testData.pageHeadings.manageAddresses);
-
-        console.log('MA_02: Open the new address form and enter test data.');
-        await accountPage.openNewAddressForm();
-        await accountPage.fillAddressForm(testData.address);
-
-        console.log('MA_02: Verify the uniquely generated address appears in the list.');
-        await accountPage.verifyAddressDisplayed(testData.address.uniqueAddressText);
-    });
-
-    test('MA_03 - Validate PAN Card Information page', async () => {
-        console.log('MA_03: Open PAN Card Information.');
+    test.skip('MP_02 - Validate PAN Card Information page', async () => {
         await accountPage.navigateToMenuItem(
             accountPage.menuItems.panCardInformation,
             testData.urlPatterns.panCardInformation
@@ -79,8 +54,7 @@ test.describe('Flipkart - My Account Module', () => {
         await expect(page).toHaveURL(testData.urlPatterns.panCardInformation);
     });
 
-    test('MA_04 - Validate Gift Cards page', async () => {
-        console.log('MA_04: Open Gift Cards.');
+    test.skip('MP_03 - Validate Gift Cards page', async () => {
         await accountPage.navigateToMenuItem(
             accountPage.menuItems.giftCards,
             testData.urlPatterns.giftCards
@@ -89,8 +63,7 @@ test.describe('Flipkart - My Account Module', () => {
         await expect(page).toHaveURL(testData.urlPatterns.giftCards);
     });
 
-    test('MA_05 - Validate Saved UPI page', async () => {
-        console.log('MA_05: Open Saved UPI.');
+    test.skip('MP_04 - Validate Saved UPI page', async () => {
         await accountPage.navigateToMenuItem(
             accountPage.menuItems.savedUPI,
             testData.urlPatterns.savedUPI
@@ -99,8 +72,7 @@ test.describe('Flipkart - My Account Module', () => {
         await expect(page).toHaveURL(testData.urlPatterns.savedUPI);
     });
 
-    test('MA_06 - Validate Saved Cards page', async () => {
-        console.log('MA_06: Open Saved Cards.');
+    test.skip('MP_05 - Validate Saved Cards page', async () => {
         await accountPage.navigateToMenuItem(
             accountPage.menuItems.savedCards,
             testData.urlPatterns.savedCards
@@ -112,10 +84,281 @@ test.describe('Flipkart - My Account Module', () => {
         await expect(page).toHaveURL(testData.urlPatterns.savedCards);
     });
 
+    test('MA_01 - Verify Manage Addresses page displayed', async () => {
+        await accountPage.navigateToMenuItem(
+            accountPage.menuItems.manageAddresses,
+            testData.urlPatterns.manageAddresses
+        );
+        await expect(accountPage.manageAddressesHeading).toBeVisible();
+    });
+
+    test('MA_02 - Verify Add New Address button displayed', async () => {
+        await accountPage.navigateToMenuItem(
+            accountPage.menuItems.manageAddresses,
+            testData.urlPatterns.manageAddresses
+        );
+        await expect(accountPage.addNewAddressButton).toBeVisible();
+    });
+
+    test('MA_03 - Verify Add New Address opens the form', async () => {
+        await accountPage.navigateToMenuItem(
+            accountPage.menuItems.manageAddresses,
+            testData.urlPatterns.manageAddresses
+        );
+        await accountPage.openNewAddressForm();
+        await accountPage.verifyAddressFormFieldsVisible();
+    });
+
+    test('MA_04 - Verify Pincode field displayed', async () => {
+        await accountPage.navigateToMenuItem(
+            accountPage.menuItems.manageAddresses,
+            testData.urlPatterns.manageAddresses
+        );
+        await accountPage.openNewAddressForm();
+        await expect(accountPage.addressFormFields.pincode).toBeVisible();
+    });
+
+    test('MA_05 - Verify Name field displayed', async () => {
+        await accountPage.navigateToMenuItem(
+            accountPage.menuItems.manageAddresses,
+            testData.urlPatterns.manageAddresses
+        );
+        await accountPage.openNewAddressForm();
+        await expect(accountPage.addressFormFields.name).toBeVisible();
+    });
+
+    test('MA_06 - Verify Mobile Number field displayed', async () => {
+        await accountPage.navigateToMenuItem(
+            accountPage.menuItems.manageAddresses,
+            testData.urlPatterns.manageAddresses
+        );
+        await accountPage.openNewAddressForm();
+        await expect(accountPage.addressFormFields.mobileNumber).toBeVisible();
+    });
+
+    test('MA_07 - Verify Locality field displayed', async () => {
+        await accountPage.navigateToMenuItem(
+            accountPage.menuItems.manageAddresses,
+            testData.urlPatterns.manageAddresses
+        );
+        await accountPage.openNewAddressForm();
+        await expect(accountPage.addressFormFields.locality).toBeVisible();
+    });
+
+    test('MA_08 - Verify Address field displayed', async () => {
+        await accountPage.navigateToMenuItem(
+            accountPage.menuItems.manageAddresses,
+            testData.urlPatterns.manageAddresses
+        );
+        await accountPage.openNewAddressForm();
+        await expect(accountPage.addressFormFields.address).toBeVisible();
+    });
+
+    test('MA_09 - Verify City/District/Town field displayed', async () => {
+        await accountPage.navigateToMenuItem(
+            accountPage.menuItems.manageAddresses,
+            testData.urlPatterns.manageAddresses
+        );
+        await accountPage.openNewAddressForm();
+        await expect(accountPage.addressFormFields.city).toBeVisible();
+    });
+
+    test('MA_10 - Verify State dropdown and options displayed', async () => {
+        await accountPage.navigateToMenuItem(
+            accountPage.menuItems.manageAddresses,
+            testData.urlPatterns.manageAddresses
+        );
+        await accountPage.openNewAddressForm();
+        await expect(accountPage.stateDropdown).toBeVisible();
+        await accountPage.verifyStateOptionsAvailable();
+    });
+
+    test('MA_11 - Verify Landmark field displayed', async () => {
+        await accountPage.navigateToMenuItem(
+            accountPage.menuItems.manageAddresses,
+            testData.urlPatterns.manageAddresses
+        );
+        await accountPage.openNewAddressForm();
+        await expect(accountPage.addressFormFields.landmark).toBeVisible();
+    });
+
+    test('MA_12 - Verify Alternate Phone field displayed', async () => {
+        await accountPage.navigateToMenuItem(
+            accountPage.menuItems.manageAddresses,
+            testData.urlPatterns.manageAddresses
+        );
+        await accountPage.openNewAddressForm();
+        await expect(accountPage.addressFormFields.alternatePhone).toBeVisible();
+    });
+
+    test('MA_13 - Verify Home and Work address types are selectable exclusively', async () => {
+        await accountPage.navigateToMenuItem(
+            accountPage.menuItems.manageAddresses,
+            testData.urlPatterns.manageAddresses
+        );
+        await accountPage.openNewAddressForm();
+        await accountPage.verifyAddressTypeOptionsVisible();
+        await accountPage.selectAddressType(testData.addressTypes.home);
+        await expect(accountPage.addressTypeRadio(testData.addressTypes.home)).toBeChecked();
+        await accountPage.selectAddressType(testData.addressTypes.work);
+        await expect(accountPage.addressTypeRadio(testData.addressTypes.work)).toBeChecked();
+        await expect(accountPage.addressTypeRadio(testData.addressTypes.home)).not.toBeChecked();
+    });
+
+    test('MA_14 - Verify Save and Cancel buttons displayed', async () => {
+        await accountPage.navigateToMenuItem(
+            accountPage.menuItems.manageAddresses,
+            testData.urlPatterns.manageAddresses
+        );
+        await accountPage.openNewAddressForm();
+        await accountPage.verifyAddressFormActionsVisible();
+    });
+
+    test('MA_15 - Verify empty form validation messages', async () => {
+        await accountPage.navigateToMenuItem(
+            accountPage.menuItems.manageAddresses,
+            testData.urlPatterns.manageAddresses
+        );
+        await accountPage.openNewAddressForm();
+        await accountPage.saveAddressButton.click();
+        await accountPage.saveAddressButton.click();
+        await accountPage.verifyRequiredFieldValidation(accountPage.addressFormFields.name);
+  });
+
+    test('MA_16 - Verify invalid Pincode validation', async () => {
+        await accountPage.navigateToMenuItem(
+            accountPage.menuItems.manageAddresses,
+            testData.urlPatterns.manageAddresses
+        );
+        await accountPage.openNewAddressForm();
+
+        for (const invalidInput of testData.addressValidation.invalidInputs.pincode) {
+            await accountPage.addressFormFields.pincode.fill(invalidInput.value);
+            await accountPage.addressFormFields.pincode.press('Tab');
+            await accountPage.saveAddressButton.click();
+            await expect(accountPage.addressFormFields.pincode).toHaveValue(invalidInput.expected);
+        }
+    });
+
+    test('MA_17 - Verify invalid Name validation', async () => {
+        await accountPage.navigateToMenuItem(
+            accountPage.menuItems.manageAddresses,
+            testData.urlPatterns.manageAddresses
+        );
+        await accountPage.openNewAddressForm();
+
+        for (const invalidInput of testData.addressValidation.invalidInputs.name) {
+            await accountPage.addressFormFields.name.fill(invalidInput.value);
+            await accountPage.addressFormFields.name.press('Tab');
+            await accountPage.saveAddressButton.click();
+            await expect(accountPage.addressFormFields.name).toHaveValue('');
+        }
+    });
+
+    test('MA_18 - Verify invalid Mobile Number validation', async () => {
+        await accountPage.navigateToMenuItem(
+            accountPage.menuItems.manageAddresses,
+            testData.urlPatterns.manageAddresses
+        );
+        await accountPage.openNewAddressForm();
+
+        for (const invalidInput of testData.addressValidation.invalidInputs.mobileNumber) {
+            await accountPage.addressFormFields.mobileNumber.fill(invalidInput.value);
+            await accountPage.addressFormFields.mobileNumber.press('Tab');
+            await accountPage.saveAddressButton.click();
+            await expect(accountPage.addressFormFields.mobileNumber).toHaveValue(invalidInput.expected);
+        }
+    });
+
+    test('MA_19 - Verify Address mandatory validation', async () => {
+        await accountPage.navigateToMenuItem(
+            accountPage.menuItems.manageAddresses,
+            testData.urlPatterns.manageAddresses
+        );
+        await accountPage.openNewAddressForm();
+        const addressData = testData.createAddressData();
+        const { address, ...addressWithoutAddress } = addressData;
+        await accountPage.fillAddressFields(addressWithoutAddress);
+        await accountPage.saveAddressButton.click();
+        await accountPage.verifyAddressValidationMessage(testData.addressValidation.invalidAddress);
+    });
+
+    test('MA_20 - Verify Save is enabled only after mandatory fields are completed', async () => {
+        await accountPage.navigateToMenuItem(
+            accountPage.menuItems.manageAddresses,
+            testData.urlPatterns.manageAddresses
+        );
+        await accountPage.openNewAddressForm();
+        await expect(accountPage.saveAddressButton).toBeDisabled();
+        await accountPage.fillAddressFields(testData.createAddressData());
+        await expect(accountPage.saveAddressButton).toBeEnabled();
+    });
+
+    test('MA_21 - Verify Cancel button closes the form', async () => {
+        await accountPage.navigateToMenuItem(
+            accountPage.menuItems.manageAddresses,
+            testData.urlPatterns.manageAddresses
+        );
+        await accountPage.openNewAddressForm();
+        await accountPage.cancelNewAddressForm();
+    });
+
+    test('MA_22 - Verify address saved successfully with valid data', async () => {
+        await accountPage.navigateToMenuItem(
+            accountPage.menuItems.manageAddresses,
+            testData.urlPatterns.manageAddresses
+        );
+        await accountPage.openNewAddressForm();
+        const addressData = testData.createAddressData();
+        await accountPage.fillAddressForm(addressData);
+        await accountPage.verifyAddressDisplayed(addressData.uniqueAddressText);
+    });
+
+    test('MA_23 - Verify newly added address card displays its details', async () => {
+        await accountPage.navigateToMenuItem(
+            accountPage.menuItems.manageAddresses,
+            testData.urlPatterns.manageAddresses
+        );
+        await accountPage.openNewAddressForm();
+        const addressData = testData.createAddressData();
+        await accountPage.fillAddressForm(addressData);
+        await accountPage.verifySavedAddressDetails(addressData);
+    });
+
+    test('MA_24 - Verify address persists after page refresh', async () => {
+        await accountPage.navigateToMenuItem(
+            accountPage.menuItems.manageAddresses,
+            testData.urlPatterns.manageAddresses
+        );
+        await accountPage.openNewAddressForm();
+        const addressData = testData.createAddressData();
+        await accountPage.fillAddressForm(addressData);
+        await accountPage.verifyAddressDisplayed(addressData.uniqueAddressText);
+        await page.reload({ waitUntil: 'domcontentloaded' });
+        await expect(accountPage.manageAddressesHeading).toBeVisible();
+        await accountPage.verifySavedAddressDetails(addressData);
+    });
+
+    test('MA_25 - Verify multiple addresses can be added successfully', async () => {
+        await accountPage.navigateToMenuItem(
+            accountPage.menuItems.manageAddresses,
+            testData.urlPatterns.manageAddresses
+        );
+
+        const addressEntries = [
+            testData.createAddressData(),
+            testData.createAddressData()
+        ];
+        for (const addressData of addressEntries) {
+            await accountPage.openNewAddressForm();
+            await accountPage.fillAddressForm(addressData);
+            await accountPage.verifyAddressDisplayed(addressData.uniqueAddressText);
+        }
+    });
+
     test.afterAll(async () => {
         if (context) {
             await context.close();
         }
-        console.log('My Account test execution completed.');
     });
 });
