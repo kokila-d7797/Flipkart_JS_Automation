@@ -1,8 +1,6 @@
 require('dotenv').config();
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../Fixtures/flipkart');
 const MyAccountPage = require('../pages/MyAccountPage');
-const LoginPage = require('../pages/LoginPage');
-const { getMobile } = require('../config/env');
 const testData = require('../testdata/MyAccountTestData');
 
 test.describe.configure({ mode: 'serial' });
@@ -10,26 +8,12 @@ test.describe.configure({ mode: 'serial' });
 test.describe('Flipkart - My Account Module', () => {
     test.setTimeout(10 * 60 * 1000);
 
-    let context;
     let page;
     let accountPage;
-    let loginPage;
 
-    test.beforeAll(async ({ browser }) => {
-        test.setTimeout(10 * 60 * 1000);
-        console.log('Creating one browser session for all My Account tests.');
-        context = await browser.newContext();
-        page = await context.newPage();
-        loginPage = new LoginPage(page);
+    test.beforeAll(async ({ accountSession }) => {
+        ({ page } = accountSession);
         accountPage = new MyAccountPage(page);
-
-        console.log('Opening Flipkart and requesting a login OTP.');
-        await page.goto(process.env.FLIPKART_ACCOUNT_URL, {
-            waitUntil: 'domcontentloaded'
-        });
-        await loginPage.requestOtp(getMobile());
-        await loginPage.completeOtpManually();
-        await expect(accountPage.myOrdersSection).toBeVisible({ timeout: 60000 });
     });
 
     test.beforeEach(async () => {
@@ -353,12 +337,6 @@ test.describe('Flipkart - My Account Module', () => {
             await accountPage.openNewAddressForm();
             await accountPage.fillAddressForm(addressData);
             await accountPage.verifyAddressDisplayed(addressData.uniqueAddressText);
-        }
-    });
-
-    test.afterAll(async () => {
-        if (context) {
-            await context.close();
         }
     });
 });

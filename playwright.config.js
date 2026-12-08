@@ -9,7 +9,8 @@ module.exports = defineConfig({
         timeout: 10000
     },
 */
-    fullyParallel: true,
+    fullyParallel: false,
+    workers: 1,
 
     reporter: [
         ['list'],

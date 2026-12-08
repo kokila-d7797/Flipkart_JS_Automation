@@ -8,6 +8,7 @@ class LoginPage extends BasePage {
         this.continueButton = page.getByRole('button', { name: /continue/i }).first();
         this.otpPrompt = page.getByText(/verification code/i).first();
         this.otpLimitMessage = page.getByText(/maximum attempts reached/i).first();
+        this.verificationCallMessage = page.getByText(/verification call|call.*verify|verify.*call/i).first();
         this.verifyButton = page.getByRole('button', { name: /^verify$/i }).first();
     }
 
@@ -60,43 +61,34 @@ class LoginPage extends BasePage {
 
     // Wait for you to enter OTP manually.
     // Click Verify automatically when it becomes enabled.
-    async completeOtpManually(timeoutMs = 120000) {
-    console.log('Enter OTP manually in the browser.');
+    async completeOtpManually(timeoutMs = 120000, completionLocator) {
+        console.log('Enter OTP manually in the browser.');
 
-    await expect(this.verifyButton).toBeVisible({
-        timeout: 30000
-    });
-
-    await expect(this.verifyButton).toBeEnabled({
-        timeout: timeoutMs
-    });
-
-    await this.verifyButton.scrollIntoViewIfNeeded();
-
-    console.log('Clicking Verify - first attempt...');
-    await this.verifyButton.click();
-
-    // Check whether OTP screen closes or authentication succeeds.
-    const firstClickSucceeded = await this.otpPrompt
-        .waitFor({ state: 'hidden', timeout: 5000 })
-        .then(() => true)
-        .catch(() => false);
-
-    if (!firstClickSucceeded) {
-        console.log('OTP screen is still visible. Checking Verify again.');
-
-        await expect(this.verifyButton).toBeVisible({
-            timeout: 10000
-        });
-
-        await expect(this.verifyButton).toBeEnabled();
-
-        console.log('Clicking Verify - second attempt...');
+        await expect(this.verifyButton).toBeVisible({ timeout: 30000 });
+        await expect(this.verifyButton).toBeEnabled({ timeout: timeoutMs });
+        await this.verifyButton.scrollIntoViewIfNeeded();
         await this.verifyButton.click();
-    }
 
-    console.log('Verify click attempts completed.');
-}
+        if (completionLocator) {
+            let verificationCallShown = false;
+            await expect.poll(async () => {
+                if (await completionLocator.isVisible()) {
+                    return true;
+                }
+                if (!verificationCallShown && await this.verificationCallMessage.isVisible()) {
+                    verificationCallShown = true;
+                    console.log('Flipkart verification-call screen detected; waiting for account access.');
+                }
+                return false;
+            }, {
+                message: 'Flipkart account page should appear after OTP verification',
+                timeout: timeoutMs
+            }).toBe(true);
+            return;
+        }
+
+        await expect(this.otpPrompt).toBeHidden({ timeout: timeoutMs });
+    }
 }
 
 module.exports = LoginPage;

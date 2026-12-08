@@ -1,11 +1,15 @@
 require('dotenv').config();
 const base = require('@playwright/test');
+const fs = require('node:fs');
+const path = require('node:path');
 const HomePage = require('../pages/HomePage');
 const SearchfunctionPage = require('../pages/Searchfunctionpage');
 const LoginPage = require('../pages/LoginPage');
 const CartPage = require('../pages/CartPage');
+const { createAuthenticatedAccountSession } = require('../tests/helpers/AccountSession');
 const product = require('../config/testData.json');
 const mobile = (process.env.FLIPKART_MOBILE || '').replace(/\D/g, '').slice(-10);
+const accountAuthStatePath = path.resolve(__dirname, '../.auth/flipkart.json');
 
 // The only place the "search -> open first product" flow is written
 async function openProductPage(page, searchTerm = product.productsearch.searchTerm) {
@@ -42,6 +46,28 @@ async function newSharedPage(browser, baseURL, storageState) {
 }
 
 const test = base.test.extend({
+    accountSession: [async ({ browser }, use) => {
+        const hasSavedAuthState = fs.existsSync(accountAuthStatePath)
+            && fs.statSync(accountAuthStatePath).size > 0;
+        const context = await browser.newContext({
+            baseURL: process.env.BASE_URL || 'https://www.flipkart.com/',
+            ...(hasSavedAuthState ? { storageState: accountAuthStatePath } : {})
+        });
+
+        try {
+            const session = await createAuthenticatedAccountSession(context, {
+                authStatePath: accountAuthStatePath,
+                hasSavedAuthState
+            });
+            await use(session);
+        } finally {
+            await context.close();
+        }
+    }, {
+        scope: 'worker',
+        timeout: 15 * 60 * 1000
+    }],
+
     homePage: async ({ page }, use) => {
         const homePage = new HomePage(page);
         await homePage.navigateToHome();
