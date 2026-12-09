@@ -181,5 +181,4 @@ class CouponPage {
         return titles;
     }
 }
-
 module.exports = CouponPage;

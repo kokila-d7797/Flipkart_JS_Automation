@@ -11,3 +11,6 @@ playwright/.cache/
 
 .env
 .auth/
+NotificationsTestData.js
+Notifications.spec.js
+NotificationsPage.js
